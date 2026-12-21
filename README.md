@@ -1,8 +1,8 @@
-# markdownyaml
+# MarkdownYAML
 
-Markdown YAML is a way to write structured data as an ordinary Markdown file. The file reads well as plain text, renders well on GitHub, and maps 1:1 onto YAML (or JSON-compatible data: mappings, lists and scalars). Tables hold the bulk data; headings, bullets and front matter hold the structure; YAML, JSON and CSV blocks hold anything else; prose anywhere is a comment.
+MarkdownYAML is a way to write structured data as an ordinary Markdown file. The aim is to provide a strictly defined, structured data file that reads as easily as possible to humans. (And since Markdown is taking over the world.) More specifically, MarkdownYAML files are intended to read well as plain text, in every IDE and text editor, render well on GitHub, and map 1:1 onto YAML (or JSON-compatible data: mappings, lists and scalars). Tables hold the bulk data; headings, bullets and front matter hold the structure; YAML, JSON and CSV blocks hold anything else; prose anywhere is a comment.
 
-The syntax is strict. A file either parses to exactly one value, or the parser raises an error naming the line. Nothing is guessed.
+The syntax is strict. A file either parses to exactly one value, or the parser raises an error naming the line.
 
 ## Installation
 
@@ -259,3 +259,7 @@ try:
 except my.ParseError as e:
     print(e.line, e.message)
 ```
+
+## AI disclosure
+
+You don't think I actually wrote all this, did you?! Aside from the first and last sections of this file, this project was 100% AI-generated (via Claude Opus 5.5).
