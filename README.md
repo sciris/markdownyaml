@@ -23,6 +23,8 @@ text = my.dumps(data, align=True)  # Pad table columns to line up
 data = my.loads(text)              # Parse text; raises my.ParseError naming the line
 ```
 
+`help(my)` prints a one-page summary of the format and the API.
+
 ## Example
 
 This file:

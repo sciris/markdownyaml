@@ -36,7 +36,21 @@ __all__ = ['loads', 'dumps', 'load', 'dump', 'ParseError']
 
 
 class ParseError(ValueError):
-    """ Raised when text is not valid Markdown YAML; `line` is the 1-based line number (or None) """
+    """
+    Raised when text is not valid Markdown YAML.
+
+    Attributes:
+        message (str): what is wrong, and usually how to fix it
+        line (int/None): the 1-based line number in the file where the problem was found
+
+    Examples:
+    ```python
+    try:
+        my.loads('## a\n\n* b: 1\n')
+    except my.ParseError as e:
+        print(e.line, e.message)  # 3 only '- key: value' bullets are allowed; other list styles are errors
+    ```
+    """
     def __init__(self, message, line=None):
         self.message = message
         self.line = line
@@ -618,11 +632,22 @@ def loads(text):
     """
     Parse Markdown YAML text into a dict.
 
+    Front matter keys and the `# title` go in the root; each `## heading` is a
+    nested dict; bullets, tables and yaml/json/csv blocks fill a section's dict.
+    Comments (prose, quotes, other code blocks) are ignored. Keys keep their order.
+
+    Args:
+        text (str): the whole file's text
+
+    Returns:
+        A dict of JSON-compatible data (dict, list, str, int, float, bool, None)
+
     Raises `ParseError` (a ValueError) naming the line if the text is not valid.
 
     Examples:
     ```python
     my.loads('## a\\n\\n- b: 1\\n')  # {'a': {'b': 1}}
+    my.loads('## s\\n\\n| x | y |\\n|---|---|\\n| 1 | no |\\n')  # {'s': {'table': {'x': [1], 'y': ['no']}}}
     ```
     """
     if not isinstance(text, str):
@@ -699,7 +724,7 @@ def loads(text):
 
 def load(file):
     """
-    Read a Markdown YAML file into a dict.
+    Read a Markdown YAML file into a dict; see `loads()` for what it returns and raises.
 
     Args:
         file (str/path/file): a filename, or an open text file
@@ -873,9 +898,17 @@ def dumps(data, align=False):
     """
     Write a dict as canonical Markdown YAML text.
 
+    Root values that aren't dicts go in front matter (a string 'title' becomes
+    the `# heading`); root dicts become `## sections`. In a section, a 'table'
+    key holding equal-length lists of scalars becomes a pipe table; scalars,
+    flat lists and dicts of these become bullets; other dicts become subsections;
+    anything else goes in a yaml block. `loads(dumps(data)) == data` (except that NaN != NaN).
+
     Args:
         data (dict): JSON-compatible data: dicts with string keys, lists, str, int, float, bool and None
-        align (bool): pad table columns so they line up in plain text
+        align (bool): pad table columns so they line up in plain text (by default cells are not padded, so diffs stay small)
+
+    Raises `TypeError` if the data is not a dict of JSON-compatible values.
 
     Examples:
     ```python
@@ -909,12 +942,17 @@ def dumps(data, align=False):
 
 def dump(data, file, align=False):
     """
-    Write a dict to a Markdown YAML file.
+    Write a dict to a Markdown YAML file (UTF-8, LF line endings); see `dumps()` for the layout.
 
     Args:
         data (dict): see `dumps()`
         file (str/path/file): a filename, or an open text file
         align (bool): pad table columns so they line up in plain text
+
+    Examples:
+    ```python
+    my.dump({'name': 'demo', 'cases': {'table': {'t': [0, 7], 'value': [49, 86]}}}, 'data.md')
+    ```
     """
     text = dumps(data, align=align)
     if isinstance(file, (str, os.PathLike)):
