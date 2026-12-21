@@ -33,57 +33,98 @@ This file:
 
 ````markdown
 ---
-name: althaus2014-ebola-west-africa
-version: 1
+name: pelican-bay-2031
+version: 2
 ---
 
-# Ebola in West Africa
+# Pelican Bay reef survey
 
-Cases are cumulative counts from WHO situation reports. This paragraph is a comment.
+Eight sites, each surveyed once by the same two divers. **Coral cover is the mean of three 20 m transects**, so treat differences of under 5 points as noise.
 
-## cases_guinea
+## survey
 
-- observes: cum_cases
-- time_unit: day
-- likelihood:
-  - dist: negbin
-  - k: 0.5
+- vessel: Second Wind
+- divers: [Ana, Tomas]
+- transects:
+  - count: 3
+  - length_m: 20
 
-| t | value |
-|--:|------:|
-| 0 | 49 |
-| 7 | 86 |
-| 14 | 103 |
+## sites
 
-## cluster_sizes
+The two shallowest sites were hit by the March storm. `temp_c` is missing where the logger failed.
 
-- observes: cluster_size
-
-| size | count |
-|-----:|------:|
-| 1 | 32 |
-| 2 | 7 |
+| site          | depth_m | temp_c | coral_pct | fish_species | notes                                    |
+|:--------------|--------:|-------:|----------:|-------------:|:-----------------------------------------|
+| Anchor Point  |       4 |   28.1 |        12 |           19 | Storm damage, mostly rubble              |
+| The Shelf     |       5 |   28.0 |        15 |           23 | Storm damage; new growth on north side   |
+| Lantern Rock  |       8 |   27.6 |        38 |           41 | Two green turtles                        |
+| Old Mooring   |       9 |        |        31 |           36 | Abandoned chain, should be removed       |
+| Coral Gardens |      12 |   27.1 |        57 |           64 | Healthiest site                          |
+| Cathedral     |      15 |   26.7 |        52 |           58 | Strong current, third transect cut short |
+| Deep Ledge    |      21 |   25.9 |        34 |           45 | Some bleaching below 20 m                |
+| Pelican Wall  |      28 |        |        22 |           30 | Poor visibility: repeat next year        |
 ````
 
-parses to the same value as this YAML:
+parses to the same thing as this YAML:
 
 ```yaml
-name: althaus2014-ebola-west-africa
-version: 1
-title: Ebola in West Africa
-cases_guinea:
-  observes: cum_cases
-  time_unit: day
-  likelihood: {dist: negbin, k: 0.5}
+name: pelican-bay-2031
+version: 2
+title: Pelican Bay reef survey
+survey: # Eight sites, each surveyed once by the same two divers. **Coral cover is the mean of three 20 m transects**, so treat differences of under 5 points as noise.
+  vessel: Second Wind
+  divers: [Ana, Tomas]
+  transects: {count: 3, length_m: 20}
+sites: # The two shallowest sites were hit by the March storm. `temp_c` is missing where the logger failed.
   table:
-    t: [0, 7, 14]
-    value: [49, 86, 103]
-cluster_sizes:
-  observes: cluster_size
-  table:
-    size: [1, 2]
-    count: [32, 7]
+    site: [Anchor Point, The Shelf, Lantern Rock, Old Mooring, Coral Gardens, Cathedral, Deep Ledge, Pelican Wall]
+    depth_m: [4, 5, 8, 9, 12, 15, 21, 28]
+    temp_c: [28.1, 28.0, 27.6, null, 27.1, 26.7, 25.9, null]
+    coral_pct: [12, 15, 38, 31, 57, 52, 34, 22]
+    fish_species: [19, 23, 41, 36, 64, 58, 45, 30]
+    notes:
+      - Storm damage, mostly rubble
+      - Storm damage; new growth on north side
+      - Two green turtles
+      - Abandoned chain, should be removed
+      - Healthiest site
+      - Strong current, third transect cut short
+      - Some bleaching below 20 m
+      - "Poor visibility: repeat next year"
 ```
+
+and which looks like this rendered (NB, heading nesting increased to avoid breaking this doc!):
+
+---
+
+### Pelican Bay reef survey
+
+Eight sites, each surveyed once by the same two divers. **Coral cover is the mean of three 20 m transects**, so treat differences of under 5 points as noise.
+
+#### survey
+
+- vessel: Second Wind
+- divers: [Ana, Tomas]
+- transects:
+  - count: 3
+  - length_m: 20
+
+#### sites
+
+The two shallowest sites were hit by the March storm. `temp_c` is missing where the logger failed.
+
+| site          | depth_m | temp_c | coral_pct | fish_species | notes                                    |
+|:--------------|--------:|-------:|----------:|-------------:|:-----------------------------------------|
+| Anchor Point  |       4 |   28.1 |        12 |           19 | Storm damage, mostly rubble              |
+| The Shelf     |       5 |   28.0 |        15 |           23 | Storm damage; new growth on north side   |
+| Lantern Rock  |       8 |   27.6 |        38 |           41 | Two green turtles                        |
+| Old Mooring   |       9 |        |        31 |           36 | Abandoned chain, should be removed       |
+| Coral Gardens |      12 |   27.1 |        57 |           64 | Healthiest site                          |
+| Cathedral     |      15 |   26.7 |        52 |           58 | Strong current, third transect cut short |
+| Deep Ledge    |      21 |   25.9 |        34 |           45 | Some bleaching below 20 m                |
+| Pelican Wall  |      28 |        |        22 |           30 | Poor visibility: repeat next year        |
+
+---
 
 ## The format
 
@@ -261,6 +302,10 @@ try:
 except my.ParseError as e:
     print(e.line, e.message)
 ```
+
+## Contributing
+
+Contributions and suggestions are welcome! Please open an [issue](https://github.com/sciris/markdownyaml/issues) or a pull request.
 
 ## AI disclosure
 

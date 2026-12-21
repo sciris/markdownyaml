@@ -1,0 +1,26 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  workflow_call: # So pypi_release.yml can run the tests before publishing
+
+jobs:
+  test:
+    name: Tests
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+    - name: Install markdownyaml
+      run: pip install -e .[test]
+    - name: Run tests
+      run: pytest tests --durations=10
