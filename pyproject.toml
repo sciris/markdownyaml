@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "markdownyaml"
+dynamic = ["version"]
+description = "Structured data as an ordinary Markdown file: readable text, GitHub rendering, 1:1 with YAML"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "pyyaml>=6.0", # Front matter and YAML blocks
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["markdownyaml"]
+
+[tool.setuptools.dynamic]
+version = {attr = "markdownyaml.__version__"}
