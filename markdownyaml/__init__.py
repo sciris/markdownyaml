@@ -96,6 +96,12 @@ flat lists in bullets, and anything else in a yaml block. `loads(dumps(x)) == x`
 for any dict of JSON-compatible data. Comments are not kept on a round trip.
 
 Full documentation: the README of the markdownyaml package (also its PyPI page).
+The full specification is installed with the package; to read it:
+
+```python
+import importlib.resources
+print(importlib.resources.files('markdownyaml').joinpath('spec.md').read_text())
+```
 """
 
 from .core import loads, dumps, load, dump, ParseError

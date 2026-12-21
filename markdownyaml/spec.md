@@ -356,7 +356,7 @@ YAML's restrictions on plain scalars (no leading `*`, `&`, `!`, `#`, `` ` ``, `-
 
 ### 10.3 Quoted scalars
 
-- A **double-quoted** scalar is a JSON string (RFC 8259 section 7): `"`, then characters other than `"`, `\` and control characters, or the escapes `\" \\ \/ \b \f \n \r \t \uXXXX`, then `"`. A pair of `\uXXXX` escapes may encode a surrogate pair. An escape for a lone surrogate is an error. These escapes are a subset of YAML's double-quoted escapes, and mean the same in both. YAML-only escapes (such as `\x41` or `\e`) are errors.
+- A **double-quoted** scalar is a JSON string (RFC 8259 section 7), except that a raw tab is allowed, as in YAML: `"`, then characters other than `"`, `\` and control characters (other than tab), or the escapes `\" \\ \/ \b \f \n \r \t \uXXXX`, then `"`. A pair of `\uXXXX` escapes may encode a surrogate pair. An escape for a lone surrogate is an error. These escapes are a subset of YAML's double-quoted escapes, and mean the same in both. YAML-only escapes (such as `\x41` or `\e`) are errors.
 - A **single-quoted** scalar is `'`, then characters, with `''` for a literal `'`, then `'`, as in YAML. It has no other escapes.
 - A quoted scalar is always a string, and must take up the whole trimmed text: `"a" b` is an error.
 - Quote a string that would otherwise resolve to another type (`"true"`, `"0012"`, `"null"`), that starts with a quote, `[` or `{`, that starts or ends with whitespace, or that contains a character that cannot appear raw (section 4).
@@ -490,13 +490,13 @@ The section is written as its heading line, then its bullets (as one bullet bloc
 - null is `null` in bullets and empty in table cells; `true` and `false` are written so.
 - An int is written in decimal, with a leading `-` if negative.
 - A finite float is written with the fewest significant digits that read back as the same float. If its decimal exponent e (as in d.ddd × 10^e) satisfies -4 ≤ e < 16, it is written in positional notation with at least one digit after the point (`1.0`, `0.0001`, `-2.5`); otherwise as the digits with a point after the first if there are several, `e`, a sign, and at least two exponent digits (`1e-05`, `1.5e+20`). This is the format of Python's `repr` and always contains `.` or `e`, so it reads back as a float. Infinities and NaN are `.inf`, `-.inf` and `.nan`.
-- A string is written plain unless it is empty, starts or ends with whitespace, contains a control character, starts with `"`, `'`, `[` or `{`, or would resolve to a non-string (section 10.1). Then it is written as a JSON string, with any non-ASCII characters written raw.
+- A string is written plain unless it is empty, starts or ends with whitespace, contains a control character, starts with `"`, `'`, `[` or `{`, or would resolve to a non-string (section 10.1). Then it is written as a JSON string, with U+007F written `\u007f` and any non-ASCII characters written raw.
 
 ### 14.6 Front matter and YAML blocks
 
 Front matter is `---`, a line feed, the YAML text, then `---`. A YAML block is a fence of backticks, `yaml`, a line feed, the YAML text, then the same fence. The fence is three backticks, or one more than the longest run of backticks that starts a line of the YAML text after up to 3 spaces of indentation, so that no line can close it.
 
-The YAML text is block style with no flow collections, 2-space indentation for nested mappings, sequence items at the same indentation as their parent key, multi-line strings in literal style (`|`), no anchors or aliases, non-ASCII characters raw, no line wrapping, and quoting such that it reads back to the same value under section 11.2. Beyond these rules, the exact YAML text is up to the writer's YAML emitter.
+The YAML text is block style with no flow collections, 2-space indentation for nested mappings, sequence items at the same indentation as their parent key, multi-line strings in literal style (`|`) unless they contain a carriage return, U+0085, U+2028 or U+2029 (which YAML 1.1 readers take as line breaks; such strings are double-quoted with escapes), no anchors or aliases, non-ASCII characters raw, no line wrapping, and quoting such that it reads back to the same value under section 11.2. Beyond these rules, the exact YAML text is up to the writer's YAML emitter.
 
 ## 15. Guarantees
 

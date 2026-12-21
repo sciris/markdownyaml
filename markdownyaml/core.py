@@ -1,7 +1,7 @@
 """
 Read and write Markdown YAML: structured data written as an ordinary Markdown file.
 
-The format is defined in spec.md. The API mirrors the json module.
+The format is defined in spec.md, which is installed with this package. The API mirrors the json module.
 
 Examples:
 ```python
@@ -58,13 +58,19 @@ class ParseError(ValueError):
         super().__init__(prefix + message)
 
 
-#%% Scalars (spec section 9: the YAML 1.2 core schema)
+#%% Scalars (spec section 10: the YAML 1.2 core schema)
 
 NULL_RE = re.compile(r'(?:null|Null|NULL|~)\Z')
 BOOL_RE = re.compile(r'(?:true|True|TRUE|false|False|FALSE)\Z')
 INT_RE = re.compile(r'(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)\Z')
 FLOAT_RE = re.compile(r'(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?|[-+]?(?:\.inf|\.Inf|\.INF)|\.nan|\.NaN|\.NAN)\Z')
 CONTROL_RE = re.compile(r'[\x00-\x1f\x7f]')
+FORBIDDEN_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')  # Control characters not allowed raw anywhere in a file
+SURROGATE_RE = re.compile(r'[\ud800-\udfff]')
+YAML_BREAKS_RE = re.compile(r'[\r\x85\u2028\u2029]')  # Line breaks in YAML 1.1 (as PyYAML reads it), other than LF
+WS = ' \t'  # Whitespace in the spec: only spaces and tabs (not other Unicode spaces)
+MAX_ALIAS_NODES_PER_CHAR = 10  # Aliases may expand YAML to at most this many values per character of its text...
+MIN_ALIAS_NODE_LIMIT = 10_000  # ...or this many values, whichever is more
 
 
 def resolve_plain(text):
@@ -85,15 +91,26 @@ def resolve_plain(text):
             return math.nan
         if lower.endswith('.inf'):
             return -math.inf if lower.startswith('-') else math.inf
-        return float(text)
+        value = float(text)
+        if math.isinf(value):
+            raise ValueError(f'the number {text} is too large for a float; write .inf for infinity')
+        return value
     return text
+
+
+def _is_plain_string(text):
+    """ Whether unquoted text reads back as this string (and not as null, a bool, a number, or a too-large number) """
+    try:
+        return isinstance(resolve_plain(text), str)
+    except ValueError:
+        return False
 
 
 _json_decoder = json.JSONDecoder(strict=False)  # Allow raw tabs inside double-quoted strings, as YAML does
 
 
 def parse_scalar(text, line):
-    """ Parse a trimmed, non-empty scalar from a bullet value or a table cell (spec section 9) """
+    """ Parse a trimmed, non-empty scalar from a bullet value or a table cell (spec section 10) """
     if text.startswith('"'):
         try:
             value, end = _json_decoder.raw_decode(text)
@@ -101,13 +118,18 @@ def parse_scalar(text, line):
             raise ParseError(f'invalid double-quoted string {text!r}: {e.msg}', line) from None
         if end != len(text):
             raise ParseError(f'unexpected text after the closing quote in {text!r}', line)
+        if SURROGATE_RE.search(value):
+            raise ParseError(f'invalid double-quoted string {text!r}: lone surrogate escape (\\ud800 to \\udfff)', line)
         return value
     if text.startswith("'"):
         m = re.fullmatch(r"'((?:[^']|'')*)'", text)
         if not m:
             raise ParseError(f"invalid single-quoted string {text!r} (write '' for a literal ')", line)
         return m[1].replace("''", "'")
-    return resolve_plain(text)
+    try:
+        return resolve_plain(text)
+    except ValueError as e:
+        raise ParseError(str(e), line) from None
 
 
 #%% YAML (front matter, YAML blocks, flow values), with YAML 1.2 core resolution
@@ -139,7 +161,10 @@ class _Loader(yaml.SafeLoader):
 def _scalar_constructor(kind):
     """ Construct a null, bool, int or float scalar by the YAML 1.2 rules (also used for explicit tags like !!int) """
     def construct(loader, node):
-        value = resolve_plain(loader.construct_scalar(node))
+        try:
+            value = resolve_plain(loader.construct_scalar(node))
+        except ValueError as e:
+            raise yaml.constructor.ConstructorError(None, None, str(e), node.start_mark) from None
         if kind is float and type(value) is int:
             value = float(value)
         if type(value) is not kind:
@@ -163,7 +188,12 @@ class _Dumper(yaml.SafeDumper):
 
 
 def _represent_str(dumper, data):
-    style = '|' if '\n' in data else None
+    if YAML_BREAKS_RE.search(data):
+        style = '"'  # PyYAML would write these raw in other styles, then read them back as line breaks
+    elif '\n' in data:
+        style = '|'
+    else:
+        style = None
     return dumper.represent_scalar('tag:yaml.org,2002:str', data, style=style)
 
 
@@ -186,8 +216,9 @@ def _load_yaml(text, first_line, what):
     except yaml.YAMLError as e:
         raise _yaml_error(e, first_line, what) from None
     try:
+        value = _copy_tree(value, len(text))
         check_value(value)
-    except TypeError as e:
+    except (TypeError, ValueError) as e:
         raise ParseError(f'invalid {what}: {e}', first_line) from None
     return value
 
@@ -199,7 +230,7 @@ def _load_flow(text, line):
         node = loader.get_single_node()
         if not isinstance(node, (SequenceNode, MappingNode)) or not node.flow_style:
             raise ParseError(f'expected a flow list [...] or mapping {{...}}, not {text!r}', line)
-        if text[node.end_mark.index:].strip():
+        if text[node.end_mark.index:].strip(WS):
             raise ParseError(f'unexpected text after {text[:node.end_mark.index]!r} (comments are not allowed in values)', line)
         value = loader.construct_document(node)
     except yaml.YAMLError as e:
@@ -207,10 +238,35 @@ def _load_flow(text, line):
     finally:
         loader.dispose()
     try:
+        value = _copy_tree(value, len(text))
         check_value(value)
-    except TypeError as e:
+    except (TypeError, ValueError) as e:
         raise ParseError(str(e), line) from None
     return value
+
+
+def _copy_tree(value, nchars):
+    """
+    Copy loaded YAML so that each alias becomes its own copy (the spec's data is a tree, not a graph).
+
+    Raises ValueError if aliases expand the value past a size limit set by the YAML's length,
+    so that a small file can't expand to a huge value ("billion laughs").
+    """
+    limit = max(MIN_ALIAS_NODE_LIMIT, MAX_ALIAS_NODES_PER_CHAR * nchars)
+    count = 0
+
+    def copy(item):
+        nonlocal count
+        count += 1
+        if count > limit:
+            raise ValueError(f'aliases expand this YAML to more than {limit} values')
+        if isinstance(item, list):
+            return [copy(x) for x in item]
+        if isinstance(item, dict):
+            return {k: copy(x) for k, x in item.items()}
+        return item
+
+    return copy(value)
 
 
 def _dump_yaml(data):
@@ -220,7 +276,11 @@ def _dump_yaml(data):
 
 def check_value(value):
     """ Raise TypeError unless the value is JSON-compatible: dicts with str keys, lists, str, int, float, bool, None """
-    if value is None or type(value) in (str, int, float, bool):
+    if type(value) is str:
+        if SURROGATE_RE.search(value):
+            raise TypeError(f'strings must not contain lone surrogates: {value!r}')
+        return
+    if value is None or type(value) in (int, float, bool):
         return
     if isinstance(value, list):
         for item in value:
@@ -230,6 +290,8 @@ def check_value(value):
         for key, item in value.items():
             if type(key) is not str:
                 raise TypeError(f'mapping keys must be strings, not {key!r}')
+            if SURROGATE_RE.search(key):
+                raise TypeError(f'keys must not contain lone surrogates: {key!r}')
             check_value(item)
         return
     raise TypeError(f'values of type {type(value).__name__} are not supported ({value!r}); use dict, list, str, int, float, bool or None')
@@ -248,6 +310,7 @@ HTML_RE = re.compile(r'<[A-Za-z/!?]')
 AUTOLINK_RE = re.compile(r'<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*>')
 BULLET_RE = re.compile(r'( *)- (.*)')
 DELIMITER_RE = re.compile(r':?-+:?')
+DELIMITER_LINE_RE = re.compile(r'[|:\- \t]*')  # A table delimiter row, possibly without leading and trailing pipes
 DATA_FENCES = ('yaml', 'json', 'csv')
 
 
@@ -263,7 +326,7 @@ def _parse_heading(line, lineno):
     """ Return (level, text) for a heading line """
     m = HEADING_RE.fullmatch(line)
     level = len(m[1])
-    text = (m[2] or '').strip()
+    text = (m[2] or '').strip(WS)
     if level > 6:
         raise ParseError('headings can have at most 6 levels; use a YAML block for deeper nesting', lineno)
     if not text:
@@ -294,6 +357,8 @@ def _check_continuation(line, lineno):
     indent = len(line) - len(line.lstrip(' '))
     if indent < 4 and SETEXT_RE.fullmatch(line[indent:]):
         raise ParseError('setext headings (text underlined with === or ---) are not allowed; use # headings, or put a blank line before ---', lineno)
+    if indent < 4 and '|' in line and '-' in line and DELIMITER_LINE_RE.fullmatch(line):
+        raise ParseError('GitHub would show the paragraph above as a table; tables need "|" at the start and end of every row', lineno)
     if _interrupts(line):
         raise ParseError('a blank line is needed before this line (in Markdown it starts a new block)', lineno)
 
@@ -340,12 +405,15 @@ def _scan(lines, i):
         m = FENCE_RE.fullmatch(line)
         if m and not (m[1][0] == '`' and '`' in m[2]):
             fence = m[1]
-            info = m[2].strip()
+            info = m[2].strip(WS)
             j = i + 1
             while j < n and not _is_closing_fence(lines[j], fence):
                 j += 1
             if j == n:
                 raise ParseError('code fence is never closed', lineno)
+            word = re.split(r'[ \t]', info, maxsplit=1)[0].lower()
+            if info not in DATA_FENCES and word in DATA_FENCES:
+                raise ParseError(f'code block info string {info!r} is not a data block, so its contents would be ignored; write exactly {word!r} to read it as data, or use another info string for a comment', lineno)
             if info in DATA_FENCES:
                 yield info, lineno, '\n'.join(lines[i+1:j])
             i = _end_block(lines, j + 1)
@@ -416,11 +484,11 @@ def _split_bullet(content, lineno):
             key, value = content.rstrip(' \t')[:-1], None
         else:
             raise ParseError(f"expected '- key: value' or '- key:', not '- {content}'", lineno)
-        key = key.strip()
+        key = key.strip(WS)
         if not key:
             raise ParseError('empty bullet key (quote it: - "": value)', lineno)
     if value is not None:
-        value = value.strip()
+        value = value.strip(WS)
         if not value:
             value = None
     return key, value
@@ -478,7 +546,7 @@ def _split_row(line, lineno):
             i += 2
             continue
         if ch == '|':
-            cells.append(''.join(cell).strip())
+            cells.append(''.join(cell).strip(WS))
             cell = []
         else:
             cell.append(ch)
@@ -565,8 +633,8 @@ def _split_csv(text, first_line):
                 i += 1
             field = text[start:i]
             if '"' in field:
-                raise ParseError(f'a CSV field containing " must be quoted, with "" for each ": {field.strip()!r}', lineno)
-            row.append((field.strip(), False))
+                raise ParseError(f'a CSV field containing " must be quoted, with "" for each ": {field.strip(WS)!r}', lineno)
+            row.append((field.strip(WS), False))
         # Then a separator
         if i < n and text[i] == ',':
             i += 1
@@ -581,12 +649,12 @@ def _split_csv(text, first_line):
         lineno += 1
         row_line = lineno
         if i >= n:
-            return rows  # Text ending with a newline
+            raise ParseError('blank line in a CSV block (write null for a missing value)', row_line)  # The text ended with a blank line
 
 
 def _parse_csv(text, first_line):
     """ Parse a CSV block into a column-oriented table: quoted fields are strings, unquoted ones are scalars """
-    if not text.strip():
+    if not text.strip(' \t\n'):
         raise ParseError('empty CSV block', first_line)
     rows = _split_csv(text, first_line)
     names = [field for field, quoted in rows[0][1]]
@@ -610,12 +678,20 @@ def _reject_constant(name):
     raise ValueError(f'{name} is not valid JSON')
 
 
+def _parse_json_float(text):
+    value = float(text)
+    if math.isinf(value):
+        raise ValueError(f'the number {text} is too large for a float')
+    return value
+
+
 def _parse_json(text, first_line):
     try:
-        value = json.loads(text, object_pairs_hook=_reject_duplicates, parse_constant=_reject_constant)
+        value = json.loads(text, object_pairs_hook=_reject_duplicates, parse_constant=_reject_constant, parse_float=_parse_json_float)
+        check_value(value)  # For lone surrogates
     except json.JSONDecodeError as e:
         raise ParseError(f'invalid JSON block: {e.msg}', first_line + e.lineno - 1) from None
-    except ValueError as e:
+    except (TypeError, ValueError) as e:
         raise ParseError(f'invalid JSON block: {e}', first_line) from None
     return value
 
@@ -652,7 +728,13 @@ def loads(text):
     """
     if not isinstance(text, str):
         raise TypeError(f'expected str, not {type(text).__name__}')
-    lines = text.replace('\r\n', '\n').split('\n')
+    if text.startswith('\ufeff'):
+        text = text[1:]  # Ignore a byte order mark
+    text = text.replace('\r\n', '\n').replace('\r', '\n')  # CRLF and a lone CR are both line endings, as in CommonMark
+    m = FORBIDDEN_RE.search(text)
+    if m:
+        raise ParseError(f'control character {m[0]!r} is not allowed; to put one in a string, use an escape in double quotes (such as "\\u0001")', text.count('\n', 0, m.start()) + 1)
+    lines = text.split('\n')
     root = {}
     start = 0
 
@@ -763,7 +845,7 @@ def _is_table(value):
         return False
     lengths = set()
     for name, column in value.items():
-        if not name or name != name.strip() or CONTROL_RE.search(name):
+        if not name or name != name.strip(WS) or CONTROL_RE.search(name):
             return False
         if not isinstance(column, list) or not all(_is_scalar(item) for item in column):
             return False
@@ -773,7 +855,7 @@ def _is_table(value):
 
 def _is_heading_text(text):
     """ Whether a string reads back unchanged as heading text """
-    return bool(text) and text == text.strip() and not CONTROL_RE.search(text) and not re.search(r'(?:^|[ \t])#+\Z', text)
+    return bool(text) and text == text.strip(WS) and not CONTROL_RE.search(text) and not re.search(r'(?:^|[ \t])#+\Z', text)
 
 
 def _format_float(value):
@@ -785,18 +867,18 @@ def _format_float(value):
 
 
 def _needs_quotes(text):
-    """ Whether a string must be quoted in a bullet value or table cell (spec section 9) """
+    """ Whether a string must be quoted in a bullet value or table cell (spec section 14.5) """
     return (
         text == ''
-        or text != text.strip()
+        or text != text.strip(WS)
         or bool(CONTROL_RE.search(text))
         or text[0] in '"\'[{'
-        or not isinstance(resolve_plain(text), str)
+        or not _is_plain_string(text)
     )
 
 
 def _quote(text):
-    return json.dumps(text, ensure_ascii=False)
+    return json.dumps(text, ensure_ascii=False).replace('\x7f', '\\u007f')  # JSON leaves DEL raw, but the spec forbids it
 
 
 def _format_scalar(value, null=''):
@@ -814,7 +896,7 @@ def _format_scalar(value, null=''):
 def _format_flow_item(value):
     """ Format a scalar inside a YAML flow list: plain only if clearly safe, else double-quoted """
     if isinstance(value, str):
-        if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_ .-]*', value) and not value.endswith(' ') and isinstance(resolve_plain(value), str):
+        if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_ .-]*', value) and not value.endswith(' ') and _is_plain_string(value):
             return value
         text = _quote(value)
         return re.sub(r'[\x7f-\x9f]', lambda m: f'\\u{ord(m[0]):04x}', text)  # YAML forbids raw DEL and C1 controls
@@ -822,7 +904,7 @@ def _format_flow_item(value):
 
 
 def _format_key(key):
-    if not key or key != key.strip() or ': ' in key or key.startswith('"') or CONTROL_RE.search(key):
+    if not key or key != key.strip(WS) or ': ' in key or key.startswith('"') or CONTROL_RE.search(key):
         return _quote(key)
     return key
 

@@ -158,6 +158,16 @@ ab c,
     ('## a\n\n```json\n{"b": 1, "b": 2}\n```\n', 4),
     ('## a\n\n```csv\nx\n1\n\n2\n```\n', 6),       # Blank line in CSV
     ('## a\n\n```\nunclosed\n', 3),
+    ('## a\n\n```csv\nx\n1\n\n```\n', 6),         # Blank line at the end of a CSV block
+    ('## a\n\n- b: x\x01y\n', 3),                   # Raw control character
+    ('## a\n\n```YAML\nb: 1\n```\n', 3),            # Data fence in the wrong case
+    ('## a\n\n```yaml title\nb: 1\n```\n', 3),      # Data fence with extra words
+    ('## a\n\nx | y\n--|--\n1 | 2\n', 4),           # Table without leading pipes
+    ('## a\n\n- b: 1e999\n', 3),                     # Float overflow
+    ('## a\n\n```json\n{"b": 1e999}\n```\n', 4),
+    ('## a\n\n- b: "\\ud800"\n', 3),                # Lone surrogate
+    ('## a\n\n```json\n{"b": "\\ud800"}\n```\n', 4),
+    ('## a\n\n```yaml\nb: &x [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]\nc: &y [*x, *x, *x, *x, *x, *x, *x, *x, *x, *x]\nd: &z [*y, *y, *y, *y, *y, *y, *y, *y, *y, *y]\ne: [*z, *z, *z, *z, *z, *z, *z, *z, *z, *z]\n```\n', 4),  # Aliases that expand too far
 ])
 def test_errors(text, line):
     """ Invalid text raises a ParseError naming the line """
@@ -226,9 +236,21 @@ records:
         my.dumps({1: 'a'})
 
 
+def test_text_details():
+    """ Byte order marks, line endings, whitespace, surrogate pairs and aliases """
+    assert my.loads('\ufeff---\na: 1\n---\n') == {'a': 1}
+    assert my.loads('---\ra: 1\r---\r\r## s\r\r- b: 2\r') == {'a': 1, 's': {'b': 2}}
+    assert my.loads('## s\n\n- a\u00a0: \u00a0x\n') == {'s': {'a\u00a0': '\u00a0x'}}  # Only spaces and tabs are trimmed
+    assert my.loads('## s\n\n- a: "\\ud83d\\ude00"\n') == {'s': {'a': '\U0001f600'}}
+    assert my.loads('## s\n\n```python\nb: 1\n```\n') == {'s': {}}
+    data = my.loads('## s\n\n```yaml\na: &x [1]\nb: *x\n```\n')
+    data['s']['a'].append(2)
+    assert data['s']['b'] == [1]  # An alias is a copy
+
+
 def test_roundtrip():
     """ parse(write(x)) == x and write is idempotent, for random awkward values """
-    atoms = ['a', 'b c', ' ', ':', ': ', '#', ' #', '|', '\\', '"', "'", '- ', '[', '{', '*', '`', '\n', '\t', 'null', 'no', '0012', '1e3', '1:30', '---', '```', '<!--', 'table', 'title', '']
+    atoms = ['a', 'b c', ' ', ':', ': ', '#', ' #', '|', '\\', '"', "'", '- ', '[', '{', '*', '`', '\n', '\t', 'null', 'no', '0012', '1e3', '1:30', '---', '```', '<!--', 'table', 'title', '', '\r', '\x85', '\x7f', '\u2028', '\u00a0', '1e999']
     rng = random.Random(1)
 
     def string():

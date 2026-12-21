@@ -18,5 +18,8 @@ test = ["pytest"]
 [tool.setuptools]
 packages = ["markdownyaml"]
 
+[tool.setuptools.package-data]
+markdownyaml = ["spec.md"] # The full specification, so it is installed with the package
+
 [tool.setuptools.dynamic]
 version = {attr = "markdownyaml.__version__"}
