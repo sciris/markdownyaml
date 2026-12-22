@@ -9,10 +9,10 @@ The spec is strictly enforced; you can't just use any old Markdown file and use 
 ## Installation
 
 ```bash
-pip install -e .
+pip install markdownyaml
 ```
 
-This needs Python 3.10+ and PyYAML. To run the tests, `pip install -e .[test]`, then `pytest tests`.
+This needs Python 3.10+ and PyYAML.
 
 ## Quick start
 
@@ -236,7 +236,7 @@ A fenced code block whose info string is exactly `yaml`, `json` or `csv` holds d
 - **JSON** (`json`): an object whose keys are merged into the section. `NaN` and `Infinity` are errors. A section has at most one YAML or JSON block.
 - **CSV** (`csv`): an alternative to a pipe table, setting `table` the same way; a section can't have both. Quoted fields (`"..."`, `""` for `"`) are strings and may span lines. Unquoted fields are read like table cells, so an empty field is `null`. Blank lines are errors.
 
-Duplicate keys are errors in all of them. YAML and JSON blocks hold what bullets and tables can't: lists of mappings, nested lists, multi-line strings, and nesting deeper than six heading levels. With them, any JSON-compatible mapping can be written as Markdown YAML.
+Duplicate keys are errors in all of them. YAML and JSON blocks hold what bullets and tables can't: lists of mappings, nested lists, multi-line strings, and nesting deeper than six heading levels. With them, any JSON-compatible mapping can be written as MarkdownYAML.
 
 ````markdown
 ## runs
@@ -262,7 +262,7 @@ These don't affect the value: paragraphs, block quotes (`> ...`), HTML comments 
 
 ## Writing
 
-`dump()` and `dumps()` write canonical Markdown YAML. For the root:
+`dump()` and `dumps()` write canonical MarkdownYAML. For the root:
 
 1. Keys whose values are not mappings go in front matter, in order. A string `title` becomes the `#` heading instead.
 2. Keys whose values are mappings become `##` sections, if the key can be a heading (non-empty, no leading or trailing spaces, no control characters, no closing `#` sequence); otherwise they go in front matter.
@@ -305,7 +305,11 @@ except my.ParseError as e:
 
 ## Contributing
 
-Contributions and suggestions are welcome! Please open an [issue](https://github.com/sciris/markdownyaml/issues) or a pull request.
+Contributions and suggestions are welcome! Please open an [issue](https://github.com/sciris/markdownyaml/issues) or a pull request. See the [contributing guide](https://github.com/sciris/markdownyaml/blob/main/CONTRIBUTING.md) for details, and the [changelog](https://github.com/sciris/markdownyaml/blob/main/CHANGELOG.md) for what's new.
+
+## License
+
+MarkdownYAML is released under the [MIT license](https://github.com/sciris/markdownyaml/blob/main/LICENSE).
 
 ## AI disclosure
 

@@ -6,7 +6,7 @@ on:
       - main
   pull_request:
   workflow_dispatch:
-  workflow_call: # So pypi_release.yml can run the tests before publishing
+  workflow_call: # So release.yml can run the tests before publishing
 
 jobs:
   test:

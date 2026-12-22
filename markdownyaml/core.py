@@ -1,5 +1,5 @@
 """
-Read and write Markdown YAML: structured data written as an ordinary Markdown file.
+Read and write MarkdownYAML: structured data written as an ordinary Markdown file.
 
 The format is defined in spec.md, which is installed with this package. The API mirrors the json module.
 
@@ -37,7 +37,7 @@ __all__ = ['loads', 'dumps', 'load', 'dump', 'ParseError']
 
 class ParseError(ValueError):
     """
-    Raised when text is not valid Markdown YAML.
+    Raised when text is not valid MarkdownYAML.
 
     Attributes:
         message (str): what is wrong, and usually how to fix it
@@ -706,7 +706,7 @@ def _add(mapping, key, value, lineno):
 
 def loads(text):
     """
-    Parse Markdown YAML text into a dict.
+    Parse MarkdownYAML text into a dict.
 
     Front matter keys and the `# title` go in the root; each `## heading` is a
     nested dict; bullets, tables and yaml/json/csv blocks fill a section's dict.
@@ -806,7 +806,7 @@ def loads(text):
 
 def load(file):
     """
-    Read a Markdown YAML file into a dict; see `loads()` for what it returns and raises.
+    Read a MarkdownYAML file into a dict; see `loads()` for what it returns and raises.
 
     Args:
         file (str/path/file): a filename, or an open text file
@@ -978,7 +978,7 @@ def _write_section(key, mapping, level, align):
 
 def dumps(data, align=False):
     """
-    Write a dict as canonical Markdown YAML text.
+    Write a dict as canonical MarkdownYAML text.
 
     Root values that aren't dicts go in front matter (a string 'title' becomes
     the `# heading`); root dicts become `## sections`. In a section, a 'table'
@@ -1024,7 +1024,7 @@ def dumps(data, align=False):
 
 def dump(data, file, align=False):
     """
-    Write a dict to a Markdown YAML file (UTF-8, LF line endings); see `dumps()` for the layout.
+    Write a dict to a MarkdownYAML file (UTF-8, LF line endings); see `dumps()` for the layout.
 
     Args:
         data (dict): see `dumps()`

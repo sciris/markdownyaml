@@ -1,8 +1,8 @@
-# Markdown YAML: specification
+# MarkdownYAML: specification
 
-Version 0.1 (draft, 2026-12-20)
+Version 0.2 (draft, 2026-12-22)
 
-Markdown YAML is a way of writing structured data as an ordinary Markdown file. The file reads well as plain text, renders well on GitHub, and maps 1:1 onto a YAML 1.2 document (equivalently, onto JSON-compatible data: mappings, lists and scalars). Tables hold the bulk data; headings, bullets and front matter hold the structure and metadata; YAML, JSON and CSV blocks hold whatever is clearest in those forms; prose is allowed anywhere as comments.
+MarkdownYAML is a way of writing structured data as an ordinary Markdown file. The file reads well as plain text, renders well on GitHub, and maps 1:1 onto a YAML 1.2 document (equivalently, onto JSON-compatible data: mappings, lists and scalars). Tables hold the bulk data; headings, bullets and front matter hold the structure and metadata; YAML, JSON and CSV blocks hold whatever is clearest in those forms; prose is allowed anywhere as comments.
 
 The syntax is strict. A file is either valid, and parses to exactly one value, or it is invalid and the parser raises an error naming the line. Nothing is guessed.
 
@@ -42,13 +42,13 @@ In order of priority:
 
 ### 1.2 Non-goals
 
-- Representing arbitrary Markdown documents. Most Markdown is not valid Markdown YAML.
+- Representing arbitrary Markdown documents. Most Markdown is not valid MarkdownYAML.
 - Preserving comments or layout through a read and a write (see section 15).
 - YAML features beyond JSON-compatible data: custom tags, non-string keys, timestamps, sets, and anchors as graph structure.
 
 ### 1.3 Relation to other specifications
 
-A Markdown YAML file is a CommonMark 0.31.2 document that uses the GitHub Flavored Markdown (GFM) table extension and YAML front matter. This spec allows only a subset of that syntax, and gives each allowed construct a meaning as data. Scalars follow the YAML 1.2.2 core schema, and the parts of a file written in YAML (front matter, YAML blocks and flow values) are YAML 1.2.2.
+A MarkdownYAML file is a CommonMark 0.31.2 document that uses the GitHub Flavored Markdown (GFM) table extension and YAML front matter. This spec allows only a subset of that syntax, and gives each allowed construct a meaning as data. Scalars follow the YAML 1.2.2 core schema, and the parts of a file written in YAML (front matter, YAML blocks and flow values) are YAML 1.2.2.
 
 ### 1.4 Example
 
@@ -448,7 +448,7 @@ Everything else that CommonMark allows at the block level is an error: other lis
 
 ## 14. Writing (canonical form)
 
-A conforming writer turns a value into **canonical** Markdown YAML text. Its input is a mapping of JSON-compatible data (section 3); any other input is an error.
+A conforming writer turns a value into **canonical** MarkdownYAML text. Its input is a mapping of JSON-compatible data (section 3); any other input is an error.
 
 ### 14.1 The root
 
@@ -515,13 +515,13 @@ The YAML text is block style with no flow collections, 2-space indentation for n
 
 - Parsing constructs only the data of section 3. A parser must not construct objects of other types from tags, as some YAML loaders do.
 - Aliases can make a small file expand to a large value ("billion laughs"). A parser should limit the total size of expanded values.
-- A Markdown YAML file is also a Markdown file, and a Markdown renderer may show things the parser does not read (such as images in comments, or links). Data comes only from the parts this spec defines.
+- A MarkdownYAML file is also a Markdown file, and a Markdown renderer may show things the parser does not read (such as images in comments, or links). Data comes only from the parts this spec defines.
 
 ## 18. File names and media type
 
 This section is informative.
 
-- Files use the `.md` extension, so that editors and GitHub render them as Markdown. There is no marker inside a file that says it is Markdown YAML; the application decides which files to read this way.
+- Files use the `.md` extension, so that editors and GitHub render them as Markdown. There is no marker inside a file that says it is MarkdownYAML; the application decides which files to read this way.
 - The media type is `text/markdown` (RFC 7763) with `charset=UTF-8`. This spec does not register a variant.
 
 ## Appendix A. Grammar summary
@@ -592,4 +592,4 @@ From CommonMark 0.31.2 and GFM:
 - Whether the writer should preserve comments (a round-trip mode that keeps the source text and edits only the values).
 - Whether to allow block lists of scalars as bullets (`- a`, `- b`), at the cost of ambiguity with mappings.
 - Whether section 14.6 should fix the YAML text exactly, so that all writers agree on canonical text.
-- Whether to add a marker (such as a front matter key) that identifies a file as Markdown YAML, and a media type variant.
+- Whether to add a marker (such as a front matter key) that identifies a file as MarkdownYAML, and a media type variant.

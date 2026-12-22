@@ -1,7 +1,7 @@
 """
-Markdown YAML: structured data written as an ordinary Markdown file.
+MarkdownYAML: structured data written as an ordinary Markdown file.
 
-A Markdown YAML file reads well as plain text, renders well on GitHub, and maps
+A MarkdownYAML file reads well as plain text, renders well on GitHub, and maps
 1:1 onto YAML (JSON-compatible data: dicts, lists, str, int, float, bool, None).
 The API mirrors the `json` module:
 
