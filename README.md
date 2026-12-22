@@ -1,6 +1,8 @@
 # MarkdownYAML
 
-MarkdownYAML is a way to write structured data as an ordinary Markdown file. The aim is to provide a strictly defined, structured data file that reads as easily as possible to humans. (And since Markdown is taking over the world, we might as well use it to write and store data, too.) Specifically, MarkdownYAML files are intended to read well as plain text, in every IDE and text editor, render well on GitHub, and map 1:1 onto YAML (or JSON-compatible data). 
+MarkdownYAML is a way to write structured data as an ordinary Markdown file. The aim is to provide a strictly defined, structured data file that reads as easily as possible to humans.
+
+Specifically, MarkdownYAML files are intended to read well as plain text, in every IDE and text editor, render well on GitHub, and map 1:1 onto YAML (or JSON-compatible data). Think of it like a Jupyter/Quarto notebook, but for prose + data rather than prose + code. (And since Markdown is bent on world domination, we might as well use it as a format for storing data, too.)
 
 The spec in a nutshell: Markdown sections map onto top-level keys, bulleted lists map onto subkeys, and Markdown tables replace both CSV and dicts-of-lists. Everything else (pretty much) is treated as a comment.
 
