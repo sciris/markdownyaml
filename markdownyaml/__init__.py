@@ -6,14 +6,14 @@ A MarkdownYAML file reads well as plain text, renders well on GitHub, and maps
 The API mirrors the `json` module:
 
 ```python
-import markdownyaml as my
+import markdownyaml as mdy
 
-data = my.load('data.md')          # Read a file (path or open file) into a dict
-data = my.loads(text)              # Parse a string into a dict
-my.dump(data, 'data.md')           # Write a dict to a file
-text = my.dumps(data)              # Write a dict to a string
-text = my.dumps(data, align=True)  # Pad table columns so they line up
-# Invalid text raises my.ParseError (a ValueError) with .line and .message
+data = mdy.load('data.md')          # Read a file (path or open file) into a dict
+data = mdy.loads(text)              # Parse a string into a dict
+mdy.dump(data, 'data.md')           # Write a dict to a file
+text = mdy.dumps(data)              # Write a dict to a string
+text = mdy.dumps(data, align=True)  # Pad table columns so they line up
+# Invalid text raises mdy.ParseError (a ValueError) with .line and .message
 ```
 
 The format, in one example. This file:
@@ -87,7 +87,7 @@ Rules worth knowing:
   front matter. Heading levels can't be skipped (## then ####).
 - Blocks are separated by blank lines. Only '- ' bullets are allowed (not * or 1.),
   table rows need leading and trailing pipes, and code fences must be closed.
-- Errors name the line and usually the fix, e.g. `my.ParseError: line 3: only
+- Errors name the line and usually the fix, e.g. `mdy.ParseError: line 3: only
   '- key: value' bullets are allowed; other list styles are errors`.
 
 Writing: `dumps()` puts non-dict root values in front matter, dicts in ## sections,

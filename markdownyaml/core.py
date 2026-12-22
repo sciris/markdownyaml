@@ -5,9 +5,9 @@ The format is defined in spec.md, which is installed with this package. The API 
 
 Examples:
 ```python
-import markdownyaml as my
+import markdownyaml as mdy
 
-text = my.dumps({'name': 'demo', 'cases': {'unit': 'day', 'table': {'t': [0, 7], 'value': [49, 86]}}})
+text = mdy.dumps({'name': 'demo', 'cases': {'unit': 'day', 'table': {'t': [0, 7], 'value': [49, 86]}}})
 print(text)
 # ---
 # name: demo
@@ -21,7 +21,7 @@ print(text)
 # |--:|--:|
 # | 0 | 49 |
 # | 7 | 86 |
-data = my.loads(text)
+data = mdy.loads(text)
 ```
 """
 
@@ -46,8 +46,8 @@ class ParseError(ValueError):
     Examples:
     ```python
     try:
-        my.loads('## a\n\n* b: 1\n')
-    except my.ParseError as e:
+        mdy.loads('## a\n\n* b: 1\n')
+    except mdy.ParseError as e:
         print(e.line, e.message)  # 3 only '- key: value' bullets are allowed; other list styles are errors
     ```
     """
@@ -722,8 +722,8 @@ def loads(text):
 
     Examples:
     ```python
-    my.loads('## a\\n\\n- b: 1\\n')  # {'a': {'b': 1}}
-    my.loads('## s\\n\\n| x | y |\\n|---|---|\\n| 1 | no |\\n')  # {'s': {'table': {'x': [1], 'y': ['no']}}}
+    mdy.loads('## a\\n\\n- b: 1\\n')  # {'a': {'b': 1}}
+    mdy.loads('## s\\n\\n| x | y |\\n|---|---|\\n| 1 | no |\\n')  # {'s': {'table': {'x': [1], 'y': ['no']}}}
     ```
     """
     if not isinstance(text, str):
@@ -813,7 +813,7 @@ def load(file):
 
     Examples:
     ```python
-    data = my.load('data.md')
+    data = mdy.load('data.md')
     ```
     """
     if isinstance(file, (str, os.PathLike)):
@@ -994,7 +994,7 @@ def dumps(data, align=False):
 
     Examples:
     ```python
-    my.dumps({'a': {'b': 1}})  # '## a\\n\\n- b: 1\\n'
+    mdy.dumps({'a': {'b': 1}})  # '## a\\n\\n- b: 1\\n'
     ```
     """
     if not isinstance(data, dict):
@@ -1033,7 +1033,7 @@ def dump(data, file, align=False):
 
     Examples:
     ```python
-    my.dump({'name': 'demo', 'cases': {'table': {'t': [0, 7], 'value': [49, 86]}}}, 'data.md')
+    mdy.dump({'name': 'demo', 'cases': {'table': {'t': [0, 7], 'value': [49, 86]}}}, 'data.md')
     ```
     """
     text = dumps(data, align=align)

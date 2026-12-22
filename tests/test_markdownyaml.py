@@ -5,7 +5,7 @@ Tests for markdownyaml: the spec example, scalars, blocks, errors and round trip
 import math
 import random
 import pytest
-import markdownyaml as my
+import markdownyaml as mdy
 
 example = """---
 name: althaus2014-ebola-west-africa
@@ -43,7 +43,7 @@ Cases are cumulative counts from WHO situation reports. This paragraph is a comm
 
 def test_example():
     """ The spec's example parses to the spec's YAML, and the canonical form reads back unchanged """
-    data = my.loads(example)
+    data = mdy.loads(example)
     assert data == {
         'name': 'althaus2014-ebola-west-africa',
         'version': 1,
@@ -60,19 +60,19 @@ def test_example():
         },
     }
     for align in [False, True]:
-        text = my.dumps(data, align=align)
-        assert my.dumps(my.loads(text), align=align) == text
+        text = mdy.dumps(data, align=align)
+        assert mdy.dumps(mdy.loads(text), align=align) == text
 
 
 def test_scalars():
     """ Section 9: YAML 1.2 core resolution, quoting, and no inline Markdown """
     cells = ['1e-3', 'no', 'NA', '0012', '1:30', '0x1F', '0o17', '.inf', '-.inf', 'True', '~', '"0012"', "'it''s'", '**x**', '`x`', '#x', 'a: b', '-', '']
     rows = '\n'.join(f'| {c} |' for c in cells)
-    data = my.loads(f'## s\n\n| v |\n|---|\n{rows}\n')
+    data = mdy.loads(f'## s\n\n| v |\n|---|\n{rows}\n')
     assert data['s']['table']['v'] == [0.001, 'no', 'NA', 12, '1:30', 31, 15, math.inf, -math.inf, True, None, '0012', "it's", '**x**', '`x`', '#x', 'a: b', '-', None]
 
     # Bullet values: scalars, flow lists and mappings, and escaped pipes in cells
-    data = my.loads('## s\n\n- a: [1, no, "x"]\n- b: {c: 1}\n- "d: e": f # g\n- h:\n\n| x |\n|---|\n| a\\|b |\n')
+    data = mdy.loads('## s\n\n- a: [1, no, "x"]\n- b: {c: 1}\n- "d: e": f # g\n- h:\n\n| x |\n|---|\n| a\\|b |\n')
     assert data == {'s': {'a': [1, 'no', 'x'], 'b': {'c': 1}, 'd: e': 'f # g', 'h': None, 'table': {'x': ['a|b']}}}
 
 
@@ -122,7 +122,7 @@ ab c,
 
 #### u
 '''
-    data = my.loads(text)
+    data = mdy.loads(text)
     assert data == {
         'a': [1, 2],
         's': {
@@ -171,8 +171,8 @@ ab c,
 ])
 def test_errors(text, line):
     """ Invalid text raises a ParseError naming the line """
-    with pytest.raises(my.ParseError) as e:
-        my.loads(text)
+    with pytest.raises(mdy.ParseError) as e:
+        mdy.loads(text)
     assert e.value.line == line, str(e.value)
 
 
@@ -192,7 +192,7 @@ def test_write():
             'multi': 'one\ntwo',
         },
     }
-    text = my.dumps(data)
+    text = mdy.dumps(data)
     assert text == '''---
 n: 1
 'odd key ':
@@ -222,28 +222,28 @@ records:
 - a: 1
 ```
 '''
-    assert my.loads(text) == data
+    assert mdy.loads(text) == data
 
     # Nesting deeper than 6 levels goes into a YAML block
     deep = {'x': 1}
     for k in range(7):
         deep = {f'l{k}': deep, 'list': [[1]]}
-    assert my.loads(my.dumps(deep)) == deep
+    assert mdy.loads(mdy.dumps(deep)) == deep
 
     with pytest.raises(TypeError):
-        my.dumps({'a': (1, 2)})
+        mdy.dumps({'a': (1, 2)})
     with pytest.raises(TypeError):
-        my.dumps({1: 'a'})
+        mdy.dumps({1: 'a'})
 
 
 def test_text_details():
     """ Byte order marks, line endings, whitespace, surrogate pairs and aliases """
-    assert my.loads('\ufeff---\na: 1\n---\n') == {'a': 1}
-    assert my.loads('---\ra: 1\r---\r\r## s\r\r- b: 2\r') == {'a': 1, 's': {'b': 2}}
-    assert my.loads('## s\n\n- a\u00a0: \u00a0x\n') == {'s': {'a\u00a0': '\u00a0x'}}  # Only spaces and tabs are trimmed
-    assert my.loads('## s\n\n- a: "\\ud83d\\ude00"\n') == {'s': {'a': '\U0001f600'}}
-    assert my.loads('## s\n\n```python\nb: 1\n```\n') == {'s': {}}
-    data = my.loads('## s\n\n```yaml\na: &x [1]\nb: *x\n```\n')
+    assert mdy.loads('\ufeff---\na: 1\n---\n') == {'a': 1}
+    assert mdy.loads('---\ra: 1\r---\r\r## s\r\r- b: 2\r') == {'a': 1, 's': {'b': 2}}
+    assert mdy.loads('## s\n\n- a\u00a0: \u00a0x\n') == {'s': {'a\u00a0': '\u00a0x'}}  # Only spaces and tabs are trimmed
+    assert mdy.loads('## s\n\n- a: "\\ud83d\\ude00"\n') == {'s': {'a': '\U0001f600'}}
+    assert mdy.loads('## s\n\n```python\nb: 1\n```\n') == {'s': {}}
+    data = mdy.loads('## s\n\n```yaml\na: &x [1]\nb: *x\n```\n')
     data['s']['a'].append(2)
     assert data['s']['b'] == [1]  # An alias is a copy
 
@@ -272,16 +272,16 @@ def test_roundtrip():
 
     for _ in range(500):
         data = {string(): value(0) for _ in range(rng.randint(0, 5))}
-        text = my.dumps(data, align=rng.random() < 0.5)
-        assert my.loads(text) == data, text
-        assert my.dumps(my.loads(text)) == my.dumps(data)
+        text = mdy.dumps(data, align=rng.random() < 0.5)
+        assert mdy.loads(text) == data, text
+        assert mdy.dumps(mdy.loads(text)) == mdy.dumps(data)
 
 
 def test_files(tmp_path):
     """ load and dump work with filenames and file objects, and accept CRLF """
     path = tmp_path / 'data.md'
-    my.dump({'s': {'a': 1}}, path)
-    assert my.load(path) == {'s': {'a': 1}}
+    mdy.dump({'s': {'a': 1}}, path)
+    assert mdy.load(path) == {'s': {'a': 1}}
     path.write_bytes(b'## s\r\n\r\n- a: 1\r\n')
     with open(path, encoding='utf-8', newline='') as f:
-        assert my.load(f) == {'s': {'a': 1}}
+        assert mdy.load(f) == {'s': {'a': 1}}

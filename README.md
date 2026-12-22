@@ -22,10 +22,10 @@ import markdownyaml as mdy
 data = mdy.load('data.md')          # Read a file into a dict
 mdy.dump(data, 'data.md')           # Write a dict (canonical form)
 text = mdy.dumps(data, align=True)  # Pad table columns to line up
-data = mdy.loads(text)              # Parse text; raises my.ParseError naming the line
+data = mdy.loads(text)              # Parse text; raises mdy.ParseError naming the line
 ```
 
-`help(my)` prints a one-page summary of the format and the API.
+`help(mdy)` prints a one-page summary of the format and the API.
 
 ## Example
 
@@ -295,11 +295,11 @@ Within a section, the order is bullets, table, YAML block, subsections. Strings 
 `dump()` and `dumps()` raise `TypeError` if the data is not a dict of JSON-compatible values.
 
 ```python
-import markdownyaml as my
+import markdownyaml as mdy
 
 try:
-    my.loads('## a\n\n* b: 1\n')
-except my.ParseError as e:
+    mdy.loads('## a\n\n* b: 1\n')
+except mdy.ParseError as e:
     print(e.line, e.message)
 ```
 
