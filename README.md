@@ -4,7 +4,7 @@ MarkdownYAML is a way to write structured data as an ordinary Markdown file. The
 
 The spec in a nutshell: Markdown sections map onto top-level keys, bulleted lists map onto subkeys, and Markdown tables replace both CSV and dicts-of-lists. Everything else (pretty much) is treated as a comment.
 
-The spec is strictly enforced; you can't just use any old Markdown file and use it as YAML.
+The spec is strictly enforced; you can't just use any old Markdown file and expect to parse it as YAML.
 
 ## Installation
 
@@ -17,12 +17,12 @@ This needs Python 3.10+ and PyYAML.
 ## Quick start
 
 ```python
-import markdownyaml as my
+import markdownyaml as mdy
 
-data = my.load('data.md')          # Read a file into a dict
-my.dump(data, 'data.md')           # Write a dict (canonical form)
-text = my.dumps(data, align=True)  # Pad table columns to line up
-data = my.loads(text)              # Parse text; raises my.ParseError naming the line
+data = mdy.load('data.md')          # Read a file into a dict
+mdy.dump(data, 'data.md')           # Write a dict (canonical form)
+text = mdy.dumps(data, align=True)  # Pad table columns to line up
+data = mdy.loads(text)              # Parse text; raises my.ParseError naming the line
 ```
 
 `help(my)` prints a one-page summary of the format and the API.
